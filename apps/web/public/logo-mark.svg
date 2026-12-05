@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">RankLens</title>
+  <g fill="#E2574A" stroke="#E2574A">
+    <circle cx="28" cy="28" r="21" fill="none" stroke-width="8"/>
+    <path d="M44 44l14 14" fill="none" stroke-width="8"/>
+    <path d="M18 36v-5h6v-6h6v-6h6v17Z" stroke="none"/>
+  </g>
+</svg>

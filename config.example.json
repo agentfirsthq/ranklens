@@ -1,0 +1,15 @@
+{
+  "storefronts": ["US", "GB"],
+  "apps": [
+    {
+      "url": "https://apps.apple.com/us/app/your-app/id1234567890",
+      "storefronts": ["US", "GB", "CA"],
+      "keywords": [
+        "habit tracker",
+        "daily planner",
+        { "term": "gewohnheitstracker", "storefronts": ["DE", "AT"] },
+        { "term": "suivi des habitudes", "storefronts": ["FR"] }
+      ]
+    }
+  ]
+}

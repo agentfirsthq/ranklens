@@ -1,0 +1,23 @@
+{
+  "name": "ranklens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Daily top-200 iOS keyword radar for your apps and competitors, on Cloudflare.",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ranklens/web dev",
+    "build": "pnpm --filter @ranklens/web build",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate": "wrangler d1 migrations apply ranklens --local",
+    "db:migrate:remote": "wrangler d1 migrations apply ranklens --remote",
+    "deploy": "wrangler d1 migrations apply ranklens --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "wrangler": "^4.166.0"
+  }
+}

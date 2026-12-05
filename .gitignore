@@ -1,0 +1,20 @@
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+dist/
+apps/web/dist/
+apps/web/node_modules/
+.admin-token
+*.tsbuildinfo
+.claude/
+
+# Private seeds for real apps; config.example.json shows the format.
+config.*.json
+!config.example.json
+
+# Internal working notes.
+docs/IMPLEMENTATION.md
+docs/CONCLUSIONS.md
+docs/CODEX_REVIEW.md
+docs/UI_REVIEW.md
