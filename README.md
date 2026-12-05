@@ -27,8 +27,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset=".github/dashboard-light.png">
-    <img src=".github/dashboard-dark.png" alt="RankLens dashboard: KPIs, rank distribution and the keyword table" width="900">
+    <source media="(prefers-color-scheme: light)" srcset=".github/dashboard-light.webp">
+    <img src=".github/dashboard-dark.webp" alt="RankLens dashboard: KPIs, rank distribution and the keyword table" width="900">
   </picture>
 </p>
 
