@@ -75,13 +75,13 @@ export function SettingsSheet({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle className="font-heading text-xl">Settings</SheetTitle>
+      <SheetContent className="gap-0 overflow-y-auto">
+        <SheetHeader className="border-b">
+          <SheetTitle>Settings</SheetTitle>
           <SheetDescription>Display preferences are saved in this browser.</SheetDescription>
         </SheetHeader>
-        <div className="px-4 pb-6">
-          <h3 className="pt-2 text-sm font-semibold">Display</h3>
+        <div className="px-[18px] pb-6">
+          <h3 className="pt-4 text-xs text-muted-foreground">Display</h3>
           <Row label="Theme">
             <Choice label="Theme" value={theme} onChange={onTheme} options={[['light', 'Light'], ['dark', 'Dark']]} />
           </Row>
@@ -96,7 +96,7 @@ export function SettingsSheet({
 
           <Separator className="my-3" />
           <div className="flex items-baseline justify-between">
-            <h3 className="text-sm font-semibold">Storefronts</h3>
+            <h3 className="text-xs text-muted-foreground">Storefronts</h3>
             <span className="text-xs text-muted-foreground">
               {enabledStores.length} of {storefronts.length} shown
             </span>
@@ -113,8 +113,8 @@ export function SettingsSheet({
           ) : null}
 
           <Separator className="my-3" />
-          <h3 className="text-sm font-semibold">Collection</h3>
-          <p className="text-xs text-muted-foreground">
+          <h3 className="text-xs text-muted-foreground">Collection</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
             Set by the Worker’s <code>RPM</code> and <code>RETENTION_DAYS</code> vars in <code>wrangler.jsonc</code>.
           </p>
           <Row label="Requests per minute">

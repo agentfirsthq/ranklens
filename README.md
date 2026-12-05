@@ -28,7 +28,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset=".github/dashboard-light.webp">
-    <img src=".github/dashboard-dark.webp" alt="RankLens dashboard: KPIs, rank distribution and the keyword table" width="900">
+    <img src=".github/dashboard-dark.webp" alt="RankLens dashboard: summary strip and the keyword table" width="900">
   </picture>
 </p>
 
@@ -130,8 +130,7 @@ Rank history is attached to the keyword text: renaming starts a fresh history, d
 
 It answers one question: where do my apps rank today, and what moved this week?
 
-- **KPIs** compared with 7 days ago: keywords in the top 10, average position, keywords that moved, keywords ranked in the top 200.
-- **Where you rank**: position buckets (top 3, 4–10, 11–50, 51–200, not ranked). Click a bucket to filter the table.
+- **Summary strip** compared with 7 days ago: keywords in the top 10, average position, keywords that moved, keywords ranked in the top 200, plus position buckets (top 3, 4–10, 11–50, 51–200, not ranked). Click a bucket to filter the table.
 - **Rankings and Opportunities** tabs with filtering and sortable columns. Click a keyword to see its full top 200 and the week's movers.
 - **Keywords panel**: paste a list to add many keywords for chosen storefronts, click one to rename it or change its storefronts, delete with Undo.
 - **Settings**: theme, row density, visible storefronts.

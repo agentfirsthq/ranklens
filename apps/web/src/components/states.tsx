@@ -32,8 +32,8 @@ export function RowsSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <div role="status" aria-label="Loading" className="divide-y">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex h-11 items-center gap-6 px-4">
-          <Skeleton className="h-3.5 w-48" />
+        <div key={i} className="flex h-9 items-center gap-6 px-4">
+          <Skeleton className="h-3 w-48" />
           <Skeleton className="ml-auto h-3.5 w-10" />
           <Skeleton className="h-3.5 w-10" />
         </div>

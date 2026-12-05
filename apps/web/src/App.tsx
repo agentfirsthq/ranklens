@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ListPlus, RefreshCw, Search, SearchX } from 'lucide-react';
+import { ListPlus, RefreshCw } from 'lucide-react';
 import type { AppItem, OppRow, RankRow } from '../../../shared/api';
 import { api } from '@/lib/api';
 import { fmtDay } from '@/lib/format';
@@ -11,17 +11,15 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { BoardSheet, type BoardTarget } from '@/components/board-sheet';
 import { KeywordTable, StoreTag, type Column } from '@/components/keyword-table';
 import { KeywordsSheet } from '@/components/keywords-sheet';
-import { KpiCards } from '@/components/kpi-cards';
-import { PositionDistribution } from '@/components/position-distribution';
-import { Delta, Position } from '@/components/rank';
+import { AppIcon, Delta, Position } from '@/components/rank';
 import { SettingsSheet } from '@/components/settings-sheet';
 import { SignIn } from '@/components/sign-in';
 import { PanelEmpty, PanelError, RowsSkeleton } from '@/components/states';
+import { SummaryStrip } from '@/components/summary-strip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const ALL = 'all';
 
@@ -38,7 +36,12 @@ const OPP_COLUMNS: Column<OppRow>[] = [
   { id: 'kw', header: 'Keyword', sort: 'keyword', cell: (r) => r.term },
   { id: 'store', header: 'Store', sort: 'store', wide: true, cell: (r) => <StoreTag code={r.storefront} /> },
   { id: 'pos', header: 'Your position', sort: 'position', numeric: true, cell: (r) => <Position value={r.position} /> },
-  { id: 'top5', header: 'Competitors in top 5', sort: 'top5', numeric: true, cell: (r) => <span className="num font-medium">{r.top5}</span> },
+  { id: 'top5', header: 'Competitors in top 5', sort: 'top5', numeric: true, cell: (r) => <span className="num">{r.top5}</span> },
+];
+
+const TABS: [Tab, string][] = [
+  ['rankings', 'Rankings'],
+  ['opportunities', 'Opportunities'],
 ];
 
 const loadWorkspace = () => Promise.all([api.apps(), api.storefronts(), api.status()]);
@@ -149,16 +152,15 @@ export function App() {
         onToggleTheme={() => applyTheme(theme === 'dark' ? 'light' : 'dark')}
         onOpenSettings={() => setSettingsOpen(true)}
       />
-      <SidebarInset>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur">
-          <SidebarTrigger className="-ml-1 md:hidden" />
-          <div className="min-w-0">
-            <h1 className="truncate text-lg leading-tight font-semibold">{selected?.name ?? 'RankLens'}</h1>
-            {selected ? <p className="truncate text-xs text-muted-foreground">{selected.developer}</p> : null}
-          </div>
-          <div className="ml-auto flex items-center gap-2">
+      <SidebarInset className="min-w-0 md:h-svh md:overflow-hidden">
+        <header className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
+          <SidebarTrigger className="-ml-1.5 md:hidden" />
+          {selected ? <AppIcon src={selected.icon} name={selected.name} className="size-5" /> : null}
+          <h1 className="truncate text-[14px] font-semibold">{selected?.name ?? 'RankLens'}</h1>
+          {selected ? <span className="hidden truncate text-muted-foreground sm:inline">{selected.developer}</span> : null}
+          <div className="ml-auto flex items-center gap-1.5">
             <Select value={country} onValueChange={setRequestedCountry} disabled={!enabledStores.length}>
-              <SelectTrigger size="sm" className="w-[9.5rem]" aria-label="Storefront">
+              <SelectTrigger size="sm" className="w-[9rem]" aria-label="Storefront">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">
@@ -180,103 +182,111 @@ export function App() {
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-[1400px] flex-col gap-3 px-2 py-3 sm:gap-4 sm:p-4 md:p-6">
-          {workspace?.error ? (
-            <div className="rounded-lg border bg-card">
-              <PanelError what="your workspace" message={workspace.error} onRetry={retry} />
-            </div>
-          ) : noApps ? (
-            <section className="rounded-lg border bg-card p-6">
-              <h2 className="text-xl font-semibold">Add your first app</h2>
-              <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-                POST your apps, keywords and storefronts to <code>/admin/seed</code>. The cron job then collects the
-                top 200 for every keyword × storefront, a few requests per minute.
-              </p>
-              <pre className="mt-4 overflow-x-auto rounded-md bg-muted p-4 text-xs leading-relaxed">{`curl -X POST https://<worker>.workers.dev/admin/seed \\
+        {workspace?.error ? (
+          <PanelError what="your workspace" message={workspace.error} onRetry={retry} />
+        ) : noApps ? (
+          <section className="max-w-2xl p-4">
+            <h2 className="text-[14px] font-semibold">Add your first app</h2>
+            <p className="mt-1 text-muted-foreground">
+              POST your apps, keywords and storefronts to <code>/admin/seed</code>. The cron job then collects the top
+              200 for every keyword × storefront, a few requests per minute.
+            </p>
+            <pre className="mt-3 overflow-x-auto rounded-lg border bg-card p-3 text-xs leading-relaxed">{`curl -X POST https://<worker>.workers.dev/admin/seed \\
   -H "Authorization: Bearer $ADMIN_TOKEN" \\
   -H "Content-Type: application/json" \\
   -d @config.json`}</pre>
-            </section>
-          ) : (
-            <>
-              <KpiCards summary={summary} configured={configured} />
-              {summary && summary.total > 0 ? (
-                <PositionDistribution positions={rankRows.map((r) => r.position)} active={bucket} onSelect={setBucket} />
-              ) : null}
+          </section>
+        ) : (
+          <>
+            <div className="shrink-0 px-4 py-3">
+              <SummaryStrip
+                summary={summary}
+                positions={rankRows.map((r) => r.position)}
+                configured={configured}
+                bucket={bucket}
+                onBucket={setBucket}
+              />
+            </div>
 
-              <section aria-label="Keywords" className="overflow-hidden rounded-lg border bg-card">
-                <div className="flex flex-wrap items-center gap-2 border-b p-2 pl-3">
-                  <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
-                    <TabsList>
-                      <TabsTrigger value="rankings">Rankings</TabsTrigger>
-                      <TabsTrigger value="opportunities">Opportunities</TabsTrigger>
-                    </TabsList>
-                  </Tabs>
-                  <span className="num hidden text-sm text-muted-foreground sm:inline">
-                    {active?.data ? (shownCount === sourceCount ? sourceCount : `${shownCount} of ${sourceCount}`) : null}
-                  </span>
-                  <div className="relative ml-auto w-full sm:w-64">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Filter keywords or stores"
-                      aria-label="Filter keywords or stores"
-                      className="h-8 pl-8"
-                    />
-                  </div>
-                </div>
-                {tab === 'opportunities' ? (
-                  <p className="border-b px-4 py-2 text-xs text-muted-foreground">
-                    Keywords where you sit outside the top 10 while competitors hold the top 5.
-                  </p>
-                ) : null}
+            <div className="flex shrink-0 flex-wrap items-center gap-1 border-y px-3 py-1.5">
+              <div role="tablist" aria-label="View" className="flex gap-0.5">
+                {TABS.map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === id}
+                    onClick={() => setTab(id)}
+                    className={
+                      tab === id
+                        ? 'rounded-md bg-accent px-2 py-1 font-medium'
+                        : 'rounded-md px-2 py-1 text-muted-foreground hover:bg-accent hover:text-foreground'
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span className="num px-1 text-xs text-muted-foreground">
+                {active?.data ? (shownCount === sourceCount ? sourceCount : `${shownCount} of ${sourceCount}`) : null}
+              </span>
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter keywords or stores"
+                aria-label="Filter keywords or stores"
+                className="h-7 w-full text-sm sm:ml-auto sm:w-56 md:text-sm"
+              />
+            </div>
+            {tab === 'opportunities' ? (
+              <p className="shrink-0 border-b px-4 py-1.5 text-xs text-muted-foreground">
+                Keywords where you sit outside the top 10 while competitors hold the top 5.
+              </p>
+            ) : null}
 
-                <div className="md:max-h-[70vh] md:overflow-auto">
-                  {active?.error ? (
-                    <PanelError what={tab} message={active.error} onRetry={retry} />
-                  ) : !active ? (
-                    <RowsSkeleton />
-                  ) : sourceCount === 0 ? (
-                    tab === 'rankings' ? (
-                      <PanelEmpty title="No positions collected yet">
-                        The cron job fills today’s snapshot a few keywords per minute. Check back soon.
-                      </PanelEmpty>
-                    ) : (
-                      <PanelEmpty title="No open opportunities">
-                        Wherever competitors hold the top 5, you are already in the top 10.
-                      </PanelEmpty>
-                    )
-                  ) : shownCount === 0 ? (
-                    <PanelEmpty title="Nothing matches these filters" icon={<SearchX className="size-5 text-muted-foreground" />}>
-                      <Button variant="outline" size="sm" className="mt-2" onClick={clearFilters}>
-                        Clear filters
-                      </Button>
-                    </PanelEmpty>
-                  ) : tab === 'rankings' ? (
-                    <KeywordTable
-                      rows={shownRanks}
-                      columns={RANK_COLUMNS}
-                      sort={sort}
-                      onSort={(s) => setPrefs({ ...prefs, sort: { ...prefs.sort, rankings: s } })}
-                      onOpen={openBoard}
-                      dense={prefs.density === 'compact'}
-                    />
-                  ) : (
-                    <KeywordTable
-                      rows={shownOpps}
-                      columns={OPP_COLUMNS}
-                      sort={sort}
-                      onSort={(s) => setPrefs({ ...prefs, sort: { ...prefs.sort, opportunities: s } })}
-                      onOpen={openBoard}
-                      dense={prefs.density === 'compact'}
-                    />
-                  )}
-                </div>
-              </section>
-            </>
-          )}
-        </main>
+            <div className="min-h-0 flex-1 md:overflow-auto">
+              {active?.error ? (
+                <PanelError what={tab} message={active.error} onRetry={retry} />
+              ) : !active ? (
+                <RowsSkeleton />
+              ) : sourceCount === 0 ? (
+                tab === 'rankings' ? (
+                  <PanelEmpty title="No positions collected yet">
+                    The cron job fills today’s snapshot a few keywords per minute. Check back soon.
+                  </PanelEmpty>
+                ) : (
+                  <PanelEmpty title="No open opportunities">
+                    Wherever competitors hold the top 5, you are already in the top 10.
+                  </PanelEmpty>
+                )
+              ) : shownCount === 0 ? (
+                <PanelEmpty title="Nothing matches these filters">
+                  <Button variant="outline" size="sm" className="mt-2" onClick={clearFilters}>
+                    Clear filters
+                  </Button>
+                </PanelEmpty>
+              ) : tab === 'rankings' ? (
+                <KeywordTable
+                  rows={shownRanks}
+                  columns={RANK_COLUMNS}
+                  sort={sort}
+                  onSort={(s) => setPrefs({ ...prefs, sort: { ...prefs.sort, rankings: s } })}
+                  onOpen={openBoard}
+                  dense={prefs.density === 'compact'}
+                />
+              ) : (
+                <KeywordTable
+                  rows={shownOpps}
+                  columns={OPP_COLUMNS}
+                  sort={sort}
+                  onSort={(s) => setPrefs({ ...prefs, sort: { ...prefs.sort, opportunities: s } })}
+                  onOpen={openBoard}
+                  dense={prefs.density === 'compact'}
+                />
+              )}
+            </div>
+          </>
+        )}
       </SidebarInset>
 
       <BoardSheet target={board} myAppId={appId} onClose={() => setBoard(null)} />

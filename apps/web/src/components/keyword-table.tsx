@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
-import { ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { SortKey } from '@/lib/prefs';
 import { sortDirection } from '@/lib/ranks';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 export interface Column<T> {
   id: string;
@@ -35,82 +33,74 @@ export function KeywordTable<T extends KeywordRowBase>({
   onOpen: (row: T) => void;
   dense: boolean;
 }) {
+  const cellBase = (col: Column<T>, i: number) =>
+    cn('px-2.5 first:pl-4 last:pr-4', col.numeric && 'text-right', col.wide && 'hidden md:table-cell', i === 0 && 'w-full');
   return (
-    <Table>
-      <TableHeader className="sticky top-0 z-10 bg-card">
-        <TableRow className="hover:bg-transparent">
-          {columns.map((col) => (
-            <TableHead
+    <table className="w-full border-separate border-spacing-0 whitespace-nowrap">
+      <thead className="sticky top-0 z-10 bg-background">
+        <tr>
+          {columns.map((col, i) => (
+            <th
               key={col.id}
               aria-sort={col.sort === sort ? sortDirection(sort) : undefined}
-              className={cn('h-9 px-3 text-xs md:px-4 font-medium text-muted-foreground', col.numeric && 'text-right', col.wide && 'hidden md:table-cell')}
+              className={cn(cellBase(col, i), 'h-8 border-b text-left text-xs font-normal text-muted-foreground', col.numeric && 'text-right')}
             >
               {col.sort ? (
                 <button
                   type="button"
                   onClick={() => onSort(col.sort!)}
-                  className={cn(
-                    'inline-flex items-center gap-1 rounded-sm hover:text-foreground',
-                    col.sort === sort && 'text-foreground',
-                  )}
+                  className={cn('hover:text-foreground', col.sort === sort && 'text-foreground')}
                 >
                   {col.header}
-                  <ArrowDown className={cn('size-3', col.sort !== sort && 'invisible')} aria-hidden />
+                  {col.sort === sort ? ' ↓' : null}
                 </button>
               ) : (
                 col.header
               )}
-            </TableHead>
+            </th>
           ))}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+        </tr>
+      </thead>
+      <tbody>
         {rows.map((row) => (
-          <TableRow
+          <tr
             key={`${row.term}\u0000${row.storefront}`}
-            className="cursor-pointer"
+            className="cursor-pointer hover:bg-accent"
             onClick={() => onOpen(row)}
           >
             {columns.map((col, i) => (
-              <TableCell
-                key={col.id}
-                className={cn('px-3 md:px-4', i === 0 && 'whitespace-normal md:whitespace-nowrap', dense ? 'py-1.5' : 'py-2.5', col.numeric && 'text-right', col.wide && 'hidden md:table-cell')}
-              >
+              <td key={col.id} className={cn(cellBase(col, i), 'border-b', dense ? 'h-[30px]' : 'h-9')}>
                 {i === 0 ? (
-                  <>
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-label={`${row.term}, ${row.storefront}: open top 200`}
-                    className="max-w-full truncate rounded-sm text-left font-medium hover:underline hover:underline-offset-4"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onOpen(row);
-                    }}
-                  >
-                    {col.cell(row)}
-                  </button>
-                  {/* The Store column is hidden below md; the tag keeps rows distinguishable. */}
-                  <span className="ml-2 align-middle md:hidden">
-                    <StoreTag code={row.storefront} />
+                  <span className="flex min-w-0 items-center gap-2">
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-label={`${row.term}, ${row.storefront}: open top 200`}
+                      className="min-w-0 truncate text-left font-medium"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onOpen(row);
+                      }}
+                    >
+                      {col.cell(row)}
+                    </button>
+                    {/* The Store column is hidden below md; the tag keeps rows distinguishable. */}
+                    <span className="md:hidden">
+                      <StoreTag code={row.storefront} />
+                    </span>
                   </span>
-                  </>
                 ) : (
                   col.cell(row)
                 )}
-              </TableCell>
+              </td>
             ))}
-          </TableRow>
+          </tr>
         ))}
-      </TableBody>
-    </Table>
+      </tbody>
+    </table>
   );
 }
 
 export function StoreTag({ code }: { code: string }) {
-  return (
-    <span className="rounded border px-1.5 py-0.5 text-[11px] font-medium tracking-wide text-muted-foreground">
-      {code}
-    </span>
-  );
+  return <span className="rounded bg-chip px-1.5 py-px text-[11px] font-medium text-muted-foreground">{code}</span>;
 }

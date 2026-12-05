@@ -154,7 +154,7 @@ export function KeywordsSheet({ open, onOpenChange, app, pool, onChanged }: {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        className="flex flex-col gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg"
+        className="flex flex-col gap-0 p-0"
         onEscapeKeyDown={(e) => {
           if (editing) {
             e.preventDefault();
@@ -163,7 +163,7 @@ export function KeywordsSheet({ open, onOpenChange, app, pool, onChanged }: {
         }}
       >
         <SheetHeader className="border-b">
-          <SheetTitle className="font-heading text-xl">Keywords</SheetTitle>
+          <SheetTitle>Keywords</SheetTitle>
           <SheetDescription>
             {app?.name ?? 'App'}
             {list ? ` · ${plural(list.length, 'keyword')} · ${plural(pairs, 'storefront pair')}` : null}
@@ -171,8 +171,8 @@ export function KeywordsSheet({ open, onOpenChange, app, pool, onChanged }: {
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <form onSubmit={add} className="space-y-3 border-b px-4 py-4">
-            <label htmlFor="kw-add" className="text-sm font-semibold">
+          <form onSubmit={add} className="space-y-2.5 border-b px-[18px] py-3.5">
+            <label htmlFor="kw-add" className="text-xs text-muted-foreground">
               Add keywords
             </label>
             <div className="flex gap-2">
@@ -245,7 +245,7 @@ export function KeywordsSheet({ open, onOpenChange, app, pool, onChanged }: {
                       onDelete={() => remove(k)}
                     />
                   ) : (
-                    <li key={k.term} className="group flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted/50">
+                    <li key={k.term} className="group flex items-center gap-2 rounded-md px-3 py-2 hover:bg-muted">
                       <button
                         type="button"
                         className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left"
@@ -315,7 +315,7 @@ function EditRow({ editing, pool, busy, onChange, onSave, onCancel, onDelete }: 
   onDelete: () => void;
 }) {
   return (
-    <li className="my-1 space-y-3 rounded-lg border bg-muted/40 p-3">
+    <li className="my-1 space-y-3 rounded-md border bg-card p-3 shadow-[inset_2px_0_0_var(--focus)]">
       <Input
         autoFocus
         onFocus={(e) => e.currentTarget.select()}

@@ -26,11 +26,11 @@ export function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border bg-card p-6 shadow-sm">
+    <main className="flex min-h-svh items-center justify-center p-4">
+      <form onSubmit={submit} className="w-full max-w-sm space-y-3 rounded-lg border bg-card p-5">
         <div className="flex items-center gap-2">
-          <img src={`${import.meta.env.BASE_URL}logo-mark.svg`} width={28} height={28} alt="" />
-          <h1 className="text-lg font-semibold">RankLens</h1>
+          <img src={`${import.meta.env.BASE_URL}logo-mark.svg`} width={18} height={18} alt="" />
+          <h1 className="text-[14px] font-semibold">RankLens</h1>
         </div>
         <p className="text-sm text-muted-foreground">Enter the access token to view rankings and edit keywords.</p>
         <Input

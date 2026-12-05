@@ -15,7 +15,7 @@ export function StoreChip({ code, on, onClick, disabled }: {
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'h-7 rounded-md border px-2.5 text-xs font-medium transition-colors disabled:opacity-50',
+        'h-6 rounded-md border px-2 text-xs font-medium transition-colors disabled:opacity-50',
         on ? 'border-foreground bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
       )}
     >
@@ -49,7 +49,7 @@ export function StorePicker({ pool, value, onChange, disabled, label }: {
       {codes.map((code) => (
         <StoreChip key={code} code={code} on={value.includes(code)} onClick={() => toggle(code)} disabled={disabled} />
       ))}
-      <label className="relative flex h-7 items-center rounded-md border border-dashed text-muted-foreground focus-within:border-ring focus-within:text-foreground">
+      <label className="relative flex h-6 items-center rounded-md border border-dashed text-muted-foreground focus-within:border-ring focus-within:text-foreground">
         <Plus className="pointer-events-none absolute left-1.5 size-3" aria-hidden />
         <input
           value={draft}
