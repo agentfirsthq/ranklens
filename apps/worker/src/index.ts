@@ -18,7 +18,7 @@ import {
   seed,
   updateKeyword,
 } from "./db";
-import { collector } from "./collector";
+import { collectAnywhere } from "./collector";
 import { handleMcp } from "./mcp";
 import type { Env } from "./types";
 import type { Context, MiddlewareHandler } from "hono";
@@ -152,7 +152,7 @@ app.post("/admin/collect", async (c) => {
   if (!Number.isSafeInteger(n) || n < 1 || n > 20) {
     return c.json({ error: "n must be an integer from 1 to 20" }, 400);
   }
-  return c.json(await collector(c.env).collect(n));
+  return c.json(await collectAnywhere(c.env, n));
 });
 
 /* ------------------------------ MCP ------------------------------- */
@@ -173,6 +173,6 @@ export default {
       ctx.waitUntil(maintenance(env));
       return;
     }
-    ctx.waitUntil(collector(env).collect());
+    ctx.waitUntil(collectAnywhere(env));
   },
 };

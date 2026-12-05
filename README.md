@@ -175,7 +175,7 @@ Every endpoint needs `Authorization: Bearer $ADMIN_TOKEN`.
 ## How it works
 
 ```
-Cron (every minute) ──► Durable Object "Collector" (pinned to eeur)
+Cron (every minute) ──► Durable Object "Collector" (first region Apple lets through)
                           │  RPM requests per tick
                           ▼
         itunes.apple.com/search?term=<kw>&country=<cc>&entity=software&limit=200
@@ -188,7 +188,7 @@ Cron (every minute) ──► Durable Object "Collector" (pinned to eeur)
      Dashboard        REST /api         MCP /mcp
 ```
 
-- **Apple rate limits.** iTunes Search answers most Cloudflare locations with 429, so fetching runs in one Durable Object pinned to `eeur`. A 429 ends the tick without spending the pair's retries. If 429s come back (`wrangler tail` shows `iTunes search 429`), change the location hint and the object name in `apps/worker/src/collector.ts` together.
+- **Apple rate limits.** iTunes Search answers many Cloudflare locations with 429, and which ones changes over hours. Fetching runs in Durable Objects, one per region; each tick tries the regions in order (`REGIONS` in `apps/worker/src/collector.ts`) until one gets through. A 429 never spends a pair's retries.
 - **Storage.** About 1,500 pairs a day is ~300k rows/day. Daily detail is kept for 90 days, then only Mondays; `RETENTION_DAYS` is the hard limit.
 - **Throughput.** Requests per day equal the number of unique keyword × storefront pairs. `RPM=2` gives ~2,880 a day; raise it gradually, up to about 20.
 - **Security.** One token guards reads and writes and is compared in constant time. Only `/health` and the static dashboard shell are public. The dashboard ships a strict CSP and refuses to be framed. Rotate the token with `npx wrangler secret put ADMIN_TOKEN`.
