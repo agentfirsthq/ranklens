@@ -286,33 +286,95 @@ export interface CollectResult {
   rateLimited: boolean;
 }
 
-export async function collect(env: Env, limit = collectionConfig(env).rpm): Promise<CollectResult> {
-  const db = env.DB;
-  const result: CollectResult = { collected: 0, failed: 0, rateLimited: false };
-  const today = utcDate();
+export interface PendingPair {
+  keywordId: number;
+  storefront: string;
+  term: string;
+  date: string;
+}
+
+// Today's unfinished pairs, least-tried first. Both the Cloudflare collector and an outside
+// fetcher (POST /admin/ingest) take work from here; a pair fetched twice is saved twice, harmlessly.
+export async function pendingPairs(db: D1Database, limit: number): Promise<PendingPair[]> {
+  const date = utcDate();
   const row = await db
     .prepare("SELECT 1 AS c FROM collection_state WHERE date = ? LIMIT 1")
-    .bind(today)
+    .bind(date)
     .first<{ c: number }>();
-  if (!row) await ensureDay(db, today);
+  if (!row) await ensureDay(db, date);
 
   const pending = await db
     .prepare(
-      `SELECT cs.keyword_id, cs.storefront, k.term
+      `SELECT cs.keyword_id AS keywordId, cs.storefront, k.term
        FROM collection_state cs
        JOIN keywords k ON k.id = cs.keyword_id
        WHERE cs.date = ? AND cs.complete = 0 AND cs.attempts < 3
        ORDER BY cs.attempts ASC, cs.keyword_id ASC, cs.storefront ASC
        LIMIT ?`,
     )
-    .bind(today, limit)
-    .all<{ keyword_id: number; storefront: string; term: string }>();
+    .bind(date, limit)
+    .all<Omit<PendingPair, "date">>();
+  return (pending.results ?? []).map((p) => ({ ...p, date }));
+}
 
-  for (const job of pending.results ?? []) {
-    const stamp = new Date().toISOString();
+async function markFailed(db: D1Database, keywordId: number, storefront: string, date: string) {
+  await db
+    .prepare(
+      `UPDATE collection_state SET attempts = attempts + 1, updated_at = ?
+       WHERE keyword_id = ? AND storefront = ? AND date = ?`,
+    )
+    .bind(new Date().toISOString(), keywordId, storefront, date)
+    .run();
+}
+
+export interface IngestItem {
+  keywordId: number;
+  storefront: string;
+  date: string;
+  /** Search results in store order; absent when the fetch failed for a reason other than rate limiting. */
+  apps?: ITunesApp[];
+}
+
+export async function ingest(db: D1Database, items: unknown): Promise<{ saved: number; failed: number; skipped: number }> {
+  if (!Array.isArray(items) || items.length > 50) throw new Error("items must be an array of at most 50");
+  const result = { saved: 0, failed: 0, skipped: 0 };
+  for (const raw of items as IngestItem[]) {
+    const { keywordId, storefront, date, apps } = raw ?? {};
+    if (!Number.isSafeInteger(keywordId) || typeof storefront !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(String(date))) {
+      throw new Error("each item needs keywordId, storefront and date (YYYY-MM-DD)");
+    }
+    // Only pairs queued for that day are accepted, so a stray payload cannot invent keywords.
+    const queued = await db
+      .prepare("SELECT complete FROM collection_state WHERE keyword_id = ? AND storefront = ? AND date = ?")
+      .bind(keywordId, storefront, date)
+      .first<{ complete: number }>();
+    if (!queued) {
+      result.skipped++;
+      continue;
+    }
+    if (apps === undefined) {
+      await markFailed(db, keywordId, storefront, date);
+      result.failed++;
+      continue;
+    }
+    if (!Array.isArray(apps) || apps.length > 200 || !apps.every((a) => Number.isSafeInteger(a?.trackId))) {
+      throw new Error("apps must be at most 200 results, each with a numeric trackId");
+    }
+    await saveSnapshot(db, keywordId, storefront, date, apps);
+    result.saved++;
+  }
+  return result;
+}
+
+export async function collect(env: Env, limit = collectionConfig(env).rpm): Promise<CollectResult> {
+  const db = env.DB;
+  const result: CollectResult = { collected: 0, failed: 0, rateLimited: false };
+  const pending = await pendingPairs(db, limit);
+
+  for (const job of pending) {
     try {
       const apps = await searchApps(job.term, job.storefront);
-      await saveSnapshot(db, job.keyword_id, job.storefront, today, apps);
+      await saveSnapshot(db, job.keywordId, job.storefront, job.date, apps);
       result.collected++;
     } catch (err) {
       // A 429 says nothing about the pair, so it keeps its attempts; the rest of the tick would hit the same limit.
@@ -322,13 +384,7 @@ export async function collect(env: Env, limit = collectionConfig(env).rpm): Prom
         break;
       }
       result.failed++;
-      await db
-        .prepare(
-          `UPDATE collection_state SET attempts = attempts + 1, updated_at = ?
-           WHERE keyword_id = ? AND storefront = ? AND date = ?`,
-        )
-        .bind(stamp, job.keyword_id, job.storefront, today)
-        .run();
+      await markFailed(db, job.keywordId, job.storefront, job.date);
       console.error("collection failed", job, err);
     }
   }

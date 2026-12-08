@@ -6,6 +6,7 @@ import {
   appRankings,
   collectionConfig,
   collectionStatus,
+  ingest,
   keywordBoard,
   listMyApps,
   listStorefronts,
@@ -13,6 +14,7 @@ import {
   movers,
   NotFoundError,
   opportunities,
+  pendingPairs,
   removeKeyword,
   reportMarkdown,
   seed,
@@ -154,6 +156,18 @@ app.post("/admin/collect", async (c) => {
   }
   return c.json(await collectAnywhere(c.env, n));
 });
+
+// An outside fetcher asks iTunes from an IP that Apple does not rate-limit,
+// then posts the raw results back; parsing and storage stay here.
+app.get("/admin/pending", async (c) => {
+  const n = Number(c.req.query("limit") ?? 20);
+  if (!Number.isSafeInteger(n) || n < 1 || n > 100) {
+    return c.json({ error: "limit must be an integer from 1 to 100" }, 400);
+  }
+  return c.json(await pendingPairs(c.env.DB, n));
+});
+
+app.post("/admin/ingest", (c) => withErrors(c, async () => ingest(c.env.DB, await c.req.json())));
 
 /* ------------------------------ MCP ------------------------------- */
 
