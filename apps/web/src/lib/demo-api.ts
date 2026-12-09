@@ -25,7 +25,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const APPS = [
   {
     id: '6448123456',
-    name: 'Habit Loop',
+    name: 'Habit Loop: Daily Streak Tracker',
     developer: 'North Studio',
     keywords: [
       'habit tracker', 'daily planner', 'routine planner', 'streak tracker', 'goal tracker',

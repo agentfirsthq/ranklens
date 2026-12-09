@@ -12,7 +12,6 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSkeleton,
@@ -96,11 +95,16 @@ export function AppSidebar({
                       }}
                     >
                       <AppIcon src={app.icon} name={app.name} className="size-5" />
-                      <span className="truncate">{app.name}</span>
+                      <span className="min-w-0 flex-1 truncate" title={app.name}>
+                        {app.name}
+                      </span>
+                      <span
+                        className="num shrink-0 text-2xs font-normal text-muted-foreground group-data-[collapsible=icon]:hidden"
+                        title={`${app.keywords} keywords`}
+                      >
+                        {app.keywords}
+                      </span>
                     </SidebarMenuButton>
-                    <SidebarMenuBadge className="num top-1.5! right-2 text-2xs font-normal text-muted-foreground!" title={`${app.keywords} keywords`}>
-                      {app.keywords}
-                    </SidebarMenuBadge>
                   </SidebarMenuItem>
                 ))}
           </SidebarMenu>
