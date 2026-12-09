@@ -26,10 +26,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset=".github/dashboard-light.webp">
-    <img src=".github/dashboard-dark.webp" alt="RankLens dashboard: summary strip and the keyword table" width="900">
-  </picture>
+  <img src=".github/overview.webp" alt="RankLens overview: visibility and top-10 trends, this week's moves with their sparklines, the competitors that hold your boards" width="900">
 </p>
 
 ## Why
@@ -130,11 +127,22 @@ Rank history is attached to the keyword text: renaming starts a fresh history, d
 
 It answers one question: where do my apps rank today, and what moved this week?
 
-- **Summary strip** compared with 7 days ago: keywords in the top 10, average position, keywords that moved, keywords ranked in the top 200, plus position buckets (top 3, 4–10, 11–50, 51–200, not ranked). Click a bucket to filter the table.
-- **Rankings and Opportunities** tabs with filtering and sortable columns. Click a keyword to see its full top 200 and the week's movers.
+- **Overview** compared with 7 days ago: visibility, keywords in the top 10, moves up and down, keywords ranked in the top 200, each with a 30-day trend. Below: what moved this week (crossing the top 10 or top 200 first), who holds your boards, and keywords one step from the top 10.
+- **Keywords and Opportunities** tabs with a 30-day sparkline per keyword × store, position buckets, filtering and sortable columns.
+- **Board**: click any keyword to see its full top 200, the top five rivals against you over 30 days, and who left the top 10 this week.
 - **Keywords panel**: paste a list to add many keywords for chosen storefronts, click one to rename it or change its storefronts, delete with Undo.
 - **Settings**: theme, row density, visible storefronts.
 - Light and dark themes, works down to 375 px. Color means status only: green is top 10 or rising, red is falling.
+
+<p align="center">
+  <img src=".github/keywords.webp" alt="Keywords tab: position, 7-day change, apps above you and a 30-day sparkline for every keyword in every storefront" width="900">
+</p>
+
+<p align="center">
+  <img src=".github/board.webp" alt="Keyword board: the top five rivals against you over 30 days, who left the top 10 this week, and the full top 200" width="900">
+</p>
+
+Screenshots come from the demo build: `node scripts/shots.mjs` with `demo/` served on port 5191.
 
 ## Use it from your agent
 

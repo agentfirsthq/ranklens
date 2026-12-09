@@ -17,6 +17,7 @@
     "deploy": "wrangler d1 migrations apply ranklens --remote && wrangler deploy"
   },
   "devDependencies": {
+    "playwright": "^1.65.2",
     "typescript": "^5.9.3",
     "wrangler": "^4.166.0"
   }
