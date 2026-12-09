@@ -18,3 +18,6 @@ docs/IMPLEMENTATION.md
 docs/CONCLUSIONS.md
 docs/CODEX_REVIEW.md
 docs/UI_REVIEW.md
+
+# Deploy origin for link previews; .env.example shows the format.
+apps/web/.env
