@@ -2,8 +2,11 @@ import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import {
   addKeywords,
+  appHistory,
   appKeywords,
   appRankings,
+  boardHistory,
+  competitors,
   collectionConfig,
   collectionStatus,
   ingest,
@@ -77,6 +80,25 @@ app.get("/api/apps/:id/keywords", (c) => withErrors(c, () => appKeywords(c.env.D
 
 app.get("/api/apps/:id/rankings", async (c) =>
   c.json(await appRankings(c.env.DB, c.req.param("id"), c.req.query("country")?.toUpperCase())),
+);
+
+app.get("/api/apps/:id/history", async (c) =>
+  c.json(await appHistory(c.env.DB, c.req.param("id"), c.req.query("country")?.toUpperCase())),
+);
+
+app.get("/api/apps/:id/competitors", async (c) =>
+  c.json(await competitors(c.env.DB, c.req.param("id"), c.req.query("country")?.toUpperCase())),
+);
+
+app.get("/api/keywords/:term/history", async (c) =>
+  c.json(
+    await boardHistory(
+      c.env.DB,
+      c.req.param("term"),
+      (c.req.query("country") ?? "US").toUpperCase(),
+      c.req.query("app") ?? "",
+    ),
+  ),
 );
 
 app.get("/api/apps/:id/report.md", async (c) => {

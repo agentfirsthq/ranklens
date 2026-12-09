@@ -34,16 +34,16 @@ export function KeywordTable<T extends KeywordRowBase>({
   dense: boolean;
 }) {
   const cellBase = (col: Column<T>, i: number) =>
-    cn('px-2.5 first:pl-4 last:pr-4', col.numeric && 'text-right', col.wide && 'hidden md:table-cell', i === 0 && 'w-full');
+    cn('px-3 first:pl-4 last:pr-4', col.numeric && 'text-right', col.wide && 'hidden md:table-cell', i === 0 && 'w-full');
   return (
     <table className="w-full border-separate border-spacing-0 whitespace-nowrap">
-      <thead className="sticky top-0 z-10 bg-background">
+      <thead className="sticky top-0 z-10 bg-card">
         <tr>
           {columns.map((col, i) => (
             <th
               key={col.id}
               aria-sort={col.sort === sort ? sortDirection(sort) : undefined}
-              className={cn(cellBase(col, i), 'h-8 border-b text-left text-xs font-normal text-muted-foreground', col.numeric && 'text-right')}
+              className={cn(cellBase(col, i), 'h-9 border-b text-left text-xs font-medium text-muted-foreground', col.numeric && 'text-right')}
             >
               {col.sort ? (
                 <button
@@ -65,11 +65,11 @@ export function KeywordTable<T extends KeywordRowBase>({
         {rows.map((row) => (
           <tr
             key={`${row.term}\u0000${row.storefront}`}
-            className="cursor-pointer hover:bg-accent"
+            className="cursor-pointer hover:bg-muted [&:last-child>td]:border-b-0"
             onClick={() => onOpen(row)}
           >
             {columns.map((col, i) => (
-              <td key={col.id} className={cn(cellBase(col, i), 'border-b', dense ? 'h-[30px]' : 'h-9')}>
+              <td key={col.id} className={cn(cellBase(col, i), 'border-b', dense ? 'h-7' : 'h-8')}>
                 {i === 0 ? (
                   <span className="flex min-w-0 items-center gap-2">
                     <button

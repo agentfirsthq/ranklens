@@ -1,7 +1,8 @@
 import { lookupApp, RateLimitedError, searchApps } from "./itunes";
 import type { Env, ITunesApp } from "./types";
 import type {
-  AppItem, AppKeyword, AppStorefront, BoardRow, CollectionConfig, MoverRow, OppRow, RankRow, Status, Storefront,
+  AppHistory, AppItem, AppKeyword, AppStorefront, BoardHistory, BoardRow, CollectionConfig, CompetitorRow, MoverRow,
+  OppRow, RankRow, Status, Storefront,
 } from "../../../shared/api";
 
 export function utcDate(d = new Date()): string {
@@ -570,6 +571,139 @@ export async function movers(db: D1Database, keyword: string, country: string, d
     )
     .bind(term, cc, Math.max(1, days))
     .all<MoverRow>();
+  return res.results ?? [];
+}
+
+export const HISTORY_DAYS = 30;
+
+const clampDays = (days: number) => Math.min(Math.max(1, Math.floor(days)), 180);
+
+/** Groups long rows into one positions array per key, aligned to the sorted set of dates seen. */
+function toSeries<R extends { date: string; position: number | null }>(rows: R[], key: (row: R) => string) {
+  const dates = [...new Set(rows.map((r) => r.date))].sort();
+  const groups = new Map<string, { first: R; byDate: Map<string, number | null> }>();
+  for (const row of rows) {
+    const k = key(row);
+    const group = groups.get(k) ?? { first: row, byDate: new Map<string, number | null>() };
+    group.byDate.set(row.date, row.position);
+    groups.set(k, group);
+  }
+  // A day that was never collected stays null, the same as unranked.
+  const align = (byDate: Map<string, number | null>) => dates.map((d) => byDate.get(d) ?? null);
+  return { dates, groups: [...groups.values()], align };
+}
+
+export async function appHistory(
+  db: D1Database,
+  appId: string,
+  country?: string,
+  days = HISTORY_DAYS,
+): Promise<AppHistory> {
+  const res = await db
+    .prepare(
+      `SELECT k.term, t.storefront, cs.date, r.position
+       FROM app_targets t
+       JOIN keywords k ON k.id = t.keyword_id
+       JOIN collection_state cs ON cs.keyword_id = t.keyword_id AND cs.storefront = t.storefront
+         AND cs.complete = 1
+         AND cs.date > date((SELECT MAX(date) FROM collection_state WHERE complete = 1), '-' || ? || ' days')
+       LEFT JOIN ranks r ON r.keyword_id = t.keyword_id AND r.storefront = t.storefront
+         AND r.date = cs.date AND r.app_id = t.app_id
+       WHERE t.app_id = ? AND (? IS NULL OR t.storefront = ?)
+       ORDER BY k.term, t.storefront, cs.date`,
+    )
+    .bind(clampDays(days), appId, country ?? null, country ?? null)
+    .all<{ term: string; storefront: string; date: string; position: number | null }>();
+  const { dates, groups, align } = toSeries(res.results ?? [], (r) => `${r.term}|${r.storefront}`);
+  return {
+    dates,
+    rows: groups.map(({ first, byDate }) => ({
+      term: first.term,
+      storefront: first.storefront,
+      positions: align(byDate),
+    })),
+  };
+}
+
+/** Daily positions of today's top `top` apps on one board, plus `include` (the viewer's app) wherever it ranks. */
+export async function boardHistory(
+  db: D1Database,
+  keyword: string,
+  country: string,
+  include = "",
+  top = 10,
+  days = HISTORY_DAYS,
+): Promise<BoardHistory> {
+  const res = await db
+    .prepare(
+      `WITH kw AS (SELECT id FROM keywords WHERE term = ?),
+       latest AS (
+         SELECT MAX(date) AS date FROM collection_state
+         WHERE keyword_id = (SELECT id FROM kw) AND storefront = ? AND complete = 1
+       ),
+       picked AS (
+         SELECT app_id FROM ranks
+         WHERE keyword_id = (SELECT id FROM kw) AND storefront = ? AND date = (SELECT date FROM latest)
+           AND (position <= ? OR app_id = ?)
+       )
+       SELECT a.store_id AS id, a.name, NULLIF(a.icon, '') AS icon, cs.date, r.position
+       FROM picked p
+       JOIN apps a ON a.store_id = p.app_id
+       JOIN collection_state cs ON cs.keyword_id = (SELECT id FROM kw) AND cs.storefront = ?
+         AND cs.complete = 1 AND cs.date > date((SELECT date FROM latest), '-' || ? || ' days')
+       LEFT JOIN ranks r ON r.keyword_id = cs.keyword_id AND r.storefront = cs.storefront
+         AND r.date = cs.date AND r.app_id = p.app_id
+       ORDER BY cs.date`,
+    )
+    .bind(keyword.trim().toLowerCase(), country, country, Math.max(1, top), include, country, clampDays(days))
+    .all<{ id: string; name: string; icon: string | null; date: string; position: number | null }>();
+  const { dates, groups, align } = toSeries(res.results ?? [], (r) => r.id);
+  const rows = groups.map(({ first, byDate }) => ({
+    id: first.id,
+    name: first.name,
+    icon: first.icon,
+    positions: align(byDate),
+  }));
+  rows.sort((a, b) => (a.positions.at(-1) ?? Infinity) - (b.positions.at(-1) ?? Infinity));
+  return { dates, rows };
+}
+
+/** Rival apps ranked by how much of the selected app's tracked search space they hold. */
+export async function competitors(db: D1Database, appId: string, country?: string, limit = 20) {
+  const res = await db
+    .prepare(
+      `WITH latest AS (
+         SELECT keyword_id, storefront, MAX(date) AS date FROM collection_state
+         WHERE complete = 1 GROUP BY keyword_id, storefront
+       ),
+       mine AS (
+         SELECT t.keyword_id, t.storefront, l.date, r.position AS my,
+                (SELECT MAX(p.date) FROM collection_state p
+                  WHERE p.keyword_id = t.keyword_id AND p.storefront = t.storefront
+                    AND p.complete = 1 AND p.date <= date(l.date, '-7 days')) AS prev_date
+         FROM app_targets t
+         JOIN latest l ON l.keyword_id = t.keyword_id AND l.storefront = t.storefront
+         LEFT JOIN ranks r ON r.keyword_id = t.keyword_id AND r.storefront = t.storefront
+           AND r.date = l.date AND r.app_id = t.app_id
+         WHERE t.app_id = ? AND (? IS NULL OR t.storefront = ?)
+       )
+       SELECT a.store_id AS id, a.name, NULLIF(a.icon, '') AS icon,
+              COUNT(*) AS pairs,
+              SUM(c.position <= 10) AS top10,
+              SUM(c.position < COALESCE(m.my, 100000)) AS above,
+              ROUND(AVG(c.position), 1) AS avg,
+              ROUND(AVG(p.position - c.position), 1) AS delta7
+       FROM mine m
+       JOIN ranks c ON c.keyword_id = m.keyword_id AND c.storefront = m.storefront AND c.date = m.date
+       JOIN apps a ON a.store_id = c.app_id AND a.is_mine = 0
+       LEFT JOIN ranks p ON p.keyword_id = m.keyword_id AND p.storefront = m.storefront
+         AND p.date = m.prev_date AND p.app_id = c.app_id
+       GROUP BY a.store_id
+       ORDER BY top10 DESC, above DESC, avg
+       LIMIT ?`,
+    )
+    .bind(appId, country ?? null, country ?? null, Math.max(1, limit))
+    .all<CompetitorRow>();
   return res.results ?? [];
 }
 

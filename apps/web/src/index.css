@@ -2,12 +2,33 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Latin only: the UI and App Store keyword data here are English, other subsets would only add weight. */
+@font-face {
+    font-family: 'Inter Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url(@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format('woff2-variations');
+}
+
 @custom-variant dark (&:is(.dark *));
 
+/* agentfirsthq design system (seoagentmcp tokens.css) mapped onto shadcn variable names:
+   grey canvas, white cards with a hairline border and soft shadow, one indigo accent (hue 258) for focus and selection.
+   Colour otherwise means status only; coral stays on the logo. */
 @theme inline {
-    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    --text-sm: 0.8125rem;
-    --text-sm--line-height: 1.4;
+    /* Spacing is a 4px grid in px: the root font stays 13px, so rem-based steps would land on 3.25px multiples. */
+    --spacing: 4px;
+    --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', monospace;
+    --text-2xs: 11px;
+    --text-2xs--line-height: 1.45;
+    --text-xs: 12px;
+    --text-xs--line-height: 1.45;
+    --text-sm: 13px;
+    --text-sm--line-height: 1.45;
+    --text-3xl: 22px;
+    --text-3xl--line-height: 30px;
     --color-brand: var(--brand);
     --color-focus: var(--focus);
     --color-chip: var(--chip);
@@ -39,84 +60,85 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-xs: 3px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 12px;
+    --radius-2xl: 16px;
+    --shadow-card: var(--shadow);
+    --shadow-pop: var(--shadow-popover);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Neutral greys; color only means status: green = ranks well or moved up, red = moved down,
-   blue = focus and the current row. Coral stays on the logo. */
 :root {
-    --radius: 0.375rem;
+    --radius: 10px;
+    --accent-h: 258;
     --brand: #e2574a;
-    --focus: #3b5bdb;
-    --chip: #f1f1ef;
-    --success: #2f9e44;
-    --warning: #e8590c;
-    --background: #fbfbfa;
-    --foreground: #1f1f1d;
-    --card: #ffffff;
-    --card-foreground: #1f1f1d;
-    --popover: #ffffff;
-    --popover-foreground: #1f1f1d;
-    --primary: #1f1f1d;
-    --primary-foreground: #fbfbfa;
-    --secondary: #f3f3f1;
-    --secondary-foreground: #1f1f1d;
-    --muted: #f3f3f1;
-    --muted-foreground: #8a8a85;
-    --accent: #f3f3f1;
-    --accent-foreground: #1f1f1d;
-    --destructive: #c92a2a;
-    --border: #ececea;
-    --input: #e2e2df;
-    --ring: #3b5bdb;
-    --sidebar: #fbfbfa;
-    --sidebar-foreground: #1f1f1d;
-    --sidebar-primary: #1f1f1d;
-    --sidebar-primary-foreground: #fbfbfa;
-    --sidebar-accent: #f3f3f1;
-    --sidebar-accent-foreground: #1f1f1d;
-    --sidebar-border: #ececea;
-    --sidebar-ring: #3b5bdb;
+    --focus: oklch(0.58 0.17 var(--accent-h));
+    --chip: oklch(0.93 0 0);
+    --success: oklch(0.52 0.15 150);
+    --warning: oklch(0.55 0.12 75);
+    --background: oklch(0.955 0 0);
+    --foreground: oklch(0.2 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2 0 0);
+    --primary: oklch(0.24 0 0);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.93 0 0);
+    --secondary-foreground: oklch(0.2 0 0);
+    --muted: oklch(0.93 0 0);
+    --muted-foreground: oklch(0.49 0 0);
+    --accent: oklch(0.93 0 0);
+    --accent-foreground: oklch(0.2 0 0);
+    --destructive: oklch(0.54 0.21 27);
+    --border: oklch(0.885 0 0);
+    --input: oklch(0.82 0 0);
+    --ring: var(--focus);
+    --sidebar: var(--background);
+    --sidebar-foreground: oklch(0.2 0 0);
+    --sidebar-primary: oklch(0.24 0 0);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(0.93 0 0);
+    --sidebar-accent-foreground: oklch(0.2 0 0);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--focus);
+    --shadow: 0 1px 2px oklch(0 0 0 / 0.06), 0 1px 3px oklch(0 0 0 / 0.05);
+    --shadow-popover: 0 12px 32px oklch(0 0 0 / 0.14), 0 2px 6px oklch(0 0 0 / 0.06);
 }
 
 .dark {
     --brand: #f26b59;
-    --focus: #748ffc;
-    --chip: #262625;
-    --success: #51cf66;
-    --warning: #ff922b;
-    --background: #141413;
-    --foreground: #ededeb;
-    --card: #1b1b1a;
-    --card-foreground: #ededeb;
-    --popover: #1b1b1a;
-    --popover-foreground: #ededeb;
-    --primary: #ededeb;
-    --primary-foreground: #141413;
-    --secondary: #232322;
-    --secondary-foreground: #ededeb;
-    --muted: #232322;
-    --muted-foreground: #8f8f89;
-    --accent: #232322;
-    --accent-foreground: #ededeb;
-    --destructive: #ff6b6b;
-    --border: #2b2b29;
-    --input: #343432;
-    --ring: #748ffc;
-    --sidebar: #141413;
-    --sidebar-foreground: #ededeb;
-    --sidebar-primary: #ededeb;
-    --sidebar-primary-foreground: #141413;
-    --sidebar-accent: #232322;
-    --sidebar-accent-foreground: #ededeb;
-    --sidebar-border: #2b2b29;
-    --sidebar-ring: #748ffc;
+    --focus: oklch(0.68 0.16 var(--accent-h));
+    --chip: oklch(0.255 0 0);
+    --success: oklch(0.74 0.18 150);
+    --warning: oklch(0.82 0.15 75);
+    --background: oklch(0.17 0 0);
+    --foreground: oklch(0.95 0 0);
+    --card: oklch(0.216 0 0);
+    --card-foreground: oklch(0.95 0 0);
+    --popover: oklch(0.27 0 0);
+    --popover-foreground: oklch(0.95 0 0);
+    --primary: oklch(0.95 0 0);
+    --primary-foreground: oklch(0.2 0 0);
+    --secondary: oklch(0.255 0 0);
+    --secondary-foreground: oklch(0.95 0 0);
+    --muted: oklch(0.255 0 0);
+    --muted-foreground: oklch(0.71 0 0);
+    --accent: oklch(0.255 0 0);
+    --accent-foreground: oklch(0.95 0 0);
+    --destructive: oklch(0.68 0.21 27);
+    --border: oklch(0.31 0 0);
+    --input: oklch(0.38 0 0);
+    --sidebar-foreground: oklch(0.95 0 0);
+    --sidebar-primary: oklch(0.95 0 0);
+    --sidebar-primary-foreground: oklch(0.2 0 0);
+    --sidebar-accent: oklch(0.255 0 0);
+    --sidebar-accent-foreground: oklch(0.95 0 0);
+    --shadow: 0 1px 2px oklch(0 0 0 / 0.3);
+    --shadow-popover: 0 16px 40px oklch(0 0 0 / 0.5);
 }
 
 @layer base {
@@ -126,8 +148,8 @@
     html {
         @apply font-sans antialiased;
         font-size: 13px;
-        line-height: 1.4;
-        font-variant-numeric: tabular-nums;
+        line-height: 1.45;
+        font-feature-settings: 'tnum' 1, 'cv11' 1;
         color-scheme: light;
     }
     html.dark {
@@ -136,10 +158,41 @@
     body {
         @apply bg-background text-foreground;
     }
+    :where(a, button, input, select, textarea, summary, [tabindex], [role='button']):focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+    }
     ::selection {
         background: color-mix(in oklch, var(--focus) 22%, transparent);
     }
     .num {
         font-variant-numeric: tabular-nums;
+    }
+}
+
+@layer components {
+    /* Segmented control: subtle track, the selected tab is a raised card. */
+    .seg {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        background: var(--muted);
+        border-radius: var(--radius-md);
+    }
+    .seg > button {
+        height: 26px;
+        padding: 0 10px;
+        border-radius: var(--radius-sm);
+        color: var(--muted-foreground);
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .seg > button[aria-selected='true'],
+    .seg > button[aria-pressed='true'] {
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: var(--shadow);
     }
 }

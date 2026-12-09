@@ -1,5 +1,8 @@
 import type {
+  AppHistory,
   AppItem,
+  BoardHistory,
+  CompetitorRow,
   AppKeyword,
   BoardRow,
   MoverRow,
@@ -85,6 +88,17 @@ export const api = {
     request<AppKeyword[]>('PUT', keywordPath(app, term), next),
 
   removeKeyword: (app: string, term: string) => request<AppKeyword[]>('DELETE', keywordPath(app, term)),
+
+  history: (app: string, country?: string) =>
+    get<AppHistory>(`/api/apps/${encodeURIComponent(app)}/history${countryQuery(country)}`),
+
+  competitors: (app: string, country?: string) =>
+    get<CompetitorRow[]>(`/api/apps/${encodeURIComponent(app)}/competitors${countryQuery(country)}`),
+
+  boardHistory: (keyword: string, country: string, app: string) =>
+    get<BoardHistory>(
+      `/api/keywords/${encodeURIComponent(keyword)}/history?country=${encodeURIComponent(country)}&app=${encodeURIComponent(app)}`,
+    ),
 
   movers: (keyword: string, country: string) =>
     get<MoverRow[]>(

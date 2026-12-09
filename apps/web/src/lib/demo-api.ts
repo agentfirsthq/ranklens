@@ -4,6 +4,7 @@ import type {
   AppItem,
   AppKeyword,
   BoardRow,
+  CompetitorRow,
   MoverRow,
   OppRow,
   RankRow,
@@ -169,7 +170,84 @@ function board(term: string, store: string): BoardRow[] {
   return today;
 }
 
+const HISTORY_DAYS = 30;
+const DATES = Array.from({ length: HISTORY_DAYS }, (_, i) =>
+  new Date(Date.parse(`${TODAY}T00:00:00Z`) - (HISTORY_DAYS - 1 - i) * 86_400_000).toISOString().slice(0, 10),
+);
+const WEEK_AGO = HISTORY_DAYS - 8;
+
+/** A 30-day path that lands exactly on `prev7` a week ago and on `position` today. */
+function walk(seed: string, position: number | null, prev7: number | null): (number | null)[] {
+  const r = rng(hash(`walk|${seed}`));
+  const out: (number | null)[] = Array(HISTORY_DAYS).fill(null);
+  const jitter = (base: number) => Math.round((r() - 0.5) * Math.max(1.5, base * 0.12));
+  const clamp = (v: number) => (v > BOARD_SIZE ? null : Math.max(1, v));
+  const cut = 1 + Math.floor(r() * 6);
+  for (let i = WEEK_AGO; i < HISTORY_DAYS; i++) {
+    const t = (i - WEEK_AGO) / 7;
+    if (prev7 != null && position != null) out[i] = clamp(Math.round(prev7 + (position - prev7) * t) + (t > 0 && t < 1 ? jitter(position) : 0));
+    else if (position != null) out[i] = i >= HISTORY_DAYS - cut ? clamp(position + (i < HISTORY_DAYS - 1 ? jitter(position) : 0)) : null;
+    else if (prev7 != null) out[i] = i < WEEK_AGO + cut ? clamp(prev7 + (i > WEEK_AGO ? jitter(prev7) : 0)) : null;
+  }
+  for (let i = WEEK_AGO - 1; i >= 0; i--) {
+    const next = out[i + 1];
+    out[i] = next == null ? null : clamp(next + jitter(next));
+  }
+  return out;
+}
+
 export const api: typeof realApi = {
+  history: (appId, country) => {
+    const app = findApp(appId);
+    const rows = pairs(app.id, country).map(({ term, storefront }) => {
+      const { position, prev7 } = positionOf(app.id, term, storefront);
+      return { term, storefront, positions: walk(`${app.id}|${term}|${storefront}`, position, prev7) };
+    });
+    return delay({ dates: DATES, rows });
+  },
+
+  boardHistory: (term, country, appId) => {
+    const store = country.toUpperCase();
+    const rows = board(term, store)
+      .filter((row) => row.position <= 10 || row.id === appId)
+      .map((row) => ({
+        id: row.id,
+        name: row.name,
+        icon: row.icon,
+        positions: walk(APPS.some((a) => a.id === row.id) ? `${row.id}|${term}|${store}` : `${row.id}|${term}|${store}|board`, row.position, row.prev7),
+      }));
+    return delay({ dates: DATES, rows });
+  },
+
+  competitors: (appId, country) => {
+    const app = findApp(appId);
+    const mine = new Set(APPS.map((a) => a.id));
+    const acc = new Map<string, CompetitorRow & { sum: number; moves: number[] }>();
+    for (const { term, storefront } of pairs(app.id, country)) {
+      const my = positionOf(app.id, term, storefront).position ?? Infinity;
+      for (const row of board(term, storefront)) {
+        if (mine.has(row.id)) continue;
+        const c = acc.get(row.id) ?? { id: row.id, name: row.name, icon: null, pairs: 0, top10: 0, above: 0, avg: 0, delta7: null, sum: 0, moves: [] };
+        c.pairs += 1;
+        c.sum += row.position;
+        if (row.position <= 10) c.top10 += 1;
+        if (row.position < my) c.above += 1;
+        if (row.prev7 != null) c.moves.push(row.prev7 - row.position);
+        acc.set(row.id, c);
+      }
+    }
+    const rows: CompetitorRow[] = [...acc.values()]
+      .map(({ sum, moves, ...c }) => ({
+        ...c,
+        avg: Math.round((sum / c.pairs) * 10) / 10,
+        delta7: moves.length ? Math.round((moves.reduce((s, m) => s + m, 0) / moves.length) * 10) / 10 : null,
+      }))
+      .sort((a, b) => b.top10 - a.top10 || b.above - a.above || a.avg - b.avg)
+      .slice(0, 20);
+    return delay(rows);
+  },
+
+
   apps: () =>
     delay<AppItem[]>(
       APPS.map(({ id, name, developer }) => {

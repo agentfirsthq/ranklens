@@ -42,13 +42,13 @@ export function SummaryStrip({
   bucket: BucketId | null;
   onBucket: (bucket: BucketId | null) => void;
 }) {
-  if (!summary) return <Skeleton className="h-[34px] rounded-lg" />;
+  if (!summary) return <Skeleton className="h-[42px] rounded-xl" />;
   const s = summary;
   const counts = Object.fromEntries(BUCKETS.map((b) => [b.id, 0])) as Record<BucketId, number>;
   for (const p of positions) counts[bucketOf(p)] += 1;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-2.5 py-2">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border bg-card px-3.5 py-2 shadow-card">
       <Stat label="Top 10">
         <b className="num font-semibold">{fmtNum(s.top10)}</b>
         <Change value={s.rankedPrev > 0 ? s.top10 - s.top10Prev : null} />
@@ -77,8 +77,8 @@ export function SummaryStrip({
               disabled={counts[b.id] === 0}
               onClick={() => onBucket(bucket === b.id ? null : b.id)}
               className={cn(
-                'inline-flex h-6 items-center gap-1.5 rounded-md bg-chip px-2 text-xs disabled:opacity-40',
-                bucket === b.id ? 'bg-foreground text-background' : 'hover:text-foreground',
+                'inline-flex h-6 items-center gap-1.5 rounded-sm border bg-card px-2 text-xs disabled:opacity-40',
+                bucket === b.id ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
               )}
             >
               <span className={bucket === b.id ? undefined : 'text-muted-foreground'}>{b.label}</span>

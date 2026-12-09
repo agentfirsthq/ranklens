@@ -67,3 +67,44 @@ export interface CollectionConfig {
 }
 
 export type StatusResponse = Status & CollectionConfig;
+
+/** Daily positions aligned to `dates`; null means outside the top 200 that day. */
+export interface Series {
+  dates: string[];
+}
+
+export interface PairHistory {
+  term: string;
+  storefront: string;
+  positions: (number | null)[];
+}
+
+export interface AppHistory extends Series {
+  rows: PairHistory[];
+}
+
+export interface BoardAppHistory {
+  id: string;
+  name: string;
+  icon: string | null;
+  positions: (number | null)[];
+}
+
+export interface BoardHistory extends Series {
+  rows: BoardAppHistory[];
+}
+
+/** A rival app seen on the boards of the selected app's tracked keyword × storefront pairs. */
+export interface CompetitorRow {
+  id: string;
+  name: string;
+  icon: string | null;
+  /** Pairs where it sits in the top 200. */
+  pairs: number;
+  top10: number;
+  /** Pairs where it outranks the selected app, counting pairs where the app is unranked. */
+  above: number;
+  avg: number;
+  /** Mean 7-day move across its pairs; positive = climbing. */
+  delta7: number | null;
+}
