@@ -259,7 +259,12 @@ export async function saveSnapshot(
       `INSERT INTO apps (store_id, name, developer, icon, first_seen, last_seen)
        SELECT value ->> '$.id', value ->> '$.name', value ->> '$.developer',
               value ->> '$.icon', ?, ? FROM json_each(?) WHERE true
-       ON CONFLICT(store_id) DO UPDATE SET name = excluded.name, developer = excluded.developer,
+       ON CONFLICT(store_id) DO UPDATE SET
+         -- Each storefront returns its own localized name, so a tracked app keeps its seeded one;
+         -- only the "App <id>" placeholder from a failed lookup is replaced.
+         name = CASE WHEN apps.is_mine = 1 AND apps.name NOT IN ('', 'App ' || apps.store_id)
+                     THEN apps.name ELSE excluded.name END,
+         developer = excluded.developer,
          icon = excluded.icon, last_seen = excluded.last_seen`,
     ).bind(now, now, results),
     db.prepare(
