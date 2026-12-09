@@ -49,7 +49,7 @@ git clone https://github.com/agentfirsthq/ranklens.git
 cd ranklens
 pnpm install
 
-# 1. Create the database, then put its id into wrangler.jsonc → d1_databases[0].database_id
+# 1. Create the database. Wrangler finds it by the name in wrangler.jsonc, no id needed
 npx wrangler d1 create ranklens
 
 # 2. Apply the schema
